@@ -39,6 +39,14 @@
   .ag-btn:hover { border-color: var(--color-fg-muted); }
   .ag-btn:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 1px; }
   .ag-btn[disabled] { opacity: .5; cursor: default; }
+  .ag-ctrl { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cds-gap-sm); }
+  .ag-control { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cds-gap-sm); min-height: 30px; }
+  .ag-toggle { font: inherit; font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); padding: 6px 16px; border-radius: 999px; border: 1px solid var(--color-border-line); background: var(--color-panel); color: var(--color-fg); cursor: pointer; }
+  .ag-toggle[data-accion="pausar"] { color: var(--color-warn); border-color: currentColor; }
+  .ag-toggle[data-accion="activar"] { color: var(--color-ok); border-color: currentColor; }
+  .ag-toggle:hover { background: var(--color-bg); }
+  .ag-toggle:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 2px; }
+  .ag-toggle[disabled] { opacity: .5; cursor: default; }
   details.ag-foot summary { cursor: pointer; color: var(--color-fg-muted); }
 </style>
 
@@ -46,7 +54,10 @@
   <header class="ag-head" id="encabezado">
     <h1 class="ag-title">Agente Agenda · Auditoría</h1>
     <p class="ag-lede" data-draw="resumen-frase">—</p>
-    <span class="ag-state" data-draw="estado" data-source="config" data-where="clave=estado_agente" data-field="valor">—</span>
+    <div class="ag-ctrl" id="control-agente">
+      <span class="ag-state" data-draw="estado" data-source="config" data-where="clave=estado_agente" data-field="valor">—</span>
+      <div class="ag-control" data-draw="control" aria-live="polite"></div>
+    </div>
   </header>
 
   <section class="ag-kpis" id="indicadores" aria-label="Indicadores de los últimos 7 días">
@@ -200,8 +211,8 @@
 
 <script>
   window.agFmt = {
-    estadoTono: (s) => ({ ok: 'ok', hecho: 'ok', envio: 'ok', evento_creado: 'ok', pendiente: 'warn', parcial: 'warn', conflicto: 'warn', pregunta: 'warn', pausado: 'warn', error: 'bad', sospechoso: 'bad', bloqueado_hook: 'bad' }[s] || ''),
-    etiqueta: (s) => ({ evento_creado: 'Evento creado', borrador: 'Borrador', envio: 'Envío', pregunta: 'Pregunta a José', conflicto: 'Choque de agenda', sospechoso: 'Sospechoso', omitido: 'Omitido', recordatorio: 'Recordatorio', tipo_cliente: 'Tipo de cliente', estrategico: 'Estratégico', caliente: 'Caliente', otro: 'Otro', pendiente: 'Pendiente', entrante: 'Entrante', saliente: 'Saliente' }[s] || s || '—'),
+    estadoTono: (s) => ({ ok: 'ok', hecho: 'ok', envio: 'ok', evento_creado: 'ok', pendiente: 'warn', parcial: 'warn', conflicto: 'warn', pregunta: 'warn', pausado: 'warn', agente_activado: 'ok', agente_pausado: 'warn', error: 'bad', sospechoso: 'bad', bloqueado_hook: 'bad' }[s] || ''),
+    etiqueta: (s) => ({ evento_creado: 'Evento creado', borrador: 'Borrador', envio: 'Envío', pregunta: 'Pregunta a José', conflicto: 'Choque de agenda', sospechoso: 'Sospechoso', omitido: 'Omitido', recordatorio: 'Recordatorio', tipo_cliente: 'Tipo de cliente', estrategico: 'Estratégico', caliente: 'Caliente', otro: 'Otro', pendiente: 'Pendiente', entrante: 'Entrante', saliente: 'Saliente', agente_activado: 'Agente activado', agente_pausado: 'Agente pausado' }[s] || s || '—'),
   };
 
   const kpi = (name, field, tono) => dash.draw(name, (el) => {
@@ -238,6 +249,48 @@
     el.dataset.on = v;
     const dot = document.createElement('span'); dot.className = 'ag-dot';
     el.replaceChildren(dot, document.createTextNode(v === 'activo' ? 'Agente activo' : v === 'pausado' ? 'Agente en pausa' : '—'));
+  });
+
+  dash.draw('control', (el) => {
+    const st = el.agSt || (el.agSt = { paso: 'listo', msg: '' });
+    const d = dash.data('config');
+    const row = d.status === 'ok' ? d.data.find((r) => r.clave === 'estado_agente') : null;
+    el.replaceChildren();
+    if (!row) { if (d.status !== 'loading') el.textContent = '—'; return; }
+    const activo = row.valor === 'activo';
+    const nuevo = activo ? 'pausado' : 'activo';
+    const boton = (txt, accion, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = accion ? 'ag-toggle' : 'ag-btn'; if (accion) b.dataset.accion = accion; b.textContent = txt; b.onclick = fn; return b; };
+    const msg = document.createElement('span'); msg.className = 'ag-sub';
+    if (st.paso === 'confirmar') {
+      msg.textContent = activo ? '¿Pausar el agente? Dejará de revisar tu correo hasta que lo actives.' : '¿Activar el agente? Volverá a revisar tu correo en la próxima hora programada.';
+      el.append(msg,
+        boton(activo ? 'Sí, pausar' : 'Sí, activar', activo ? 'pausar' : 'activar', async () => {
+          st.paso = 'guardando'; st.msg = 'Guardando…'; dash.draw('control');
+          try {
+            const mcp = await claude.use('mcp');
+            if (!mcp) throw { code: 'sin_conector' };
+            const ahora = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Bogota', dateStyle: 'short', timeStyle: 'short' }).format(new Date());
+            await mcp.callTool('Google Sheets', 'update_values', { spreadsheetId: '1PJy2ATCuQfvbkSYwkzWZ2Ac9zrkohth5YcZUdkJkP9M', range: `Config!B${row._fila}`, values: [[nuevo]] });
+            try {
+              await mcp.callTool('Google Sheets', 'append_values', { spreadsheetId: '1PJy2ATCuQfvbkSYwkzWZ2Ac9zrkohth5YcZUdkJkP9M', range: 'Acciones!A1', values: [['D-' + ahora.replace(/[^0-9]/g, ''), ahora, nuevo === 'activo' ? 'agente_activado' : 'agente_pausado', '', '', 'Cambio de estado desde el dashboard', '', '', '', '', '', 'hecho', `Estado: ${row.valor} → ${nuevo}`, '', 'dashboard']] });
+              st.msg = nuevo === 'activo' ? 'Agente activado. Revisará tu correo en la próxima hora programada.' : 'Agente pausado. Las revisiones programadas terminarán sin hacer nada.';
+            } catch (e2) {
+              st.msg = (nuevo === 'activo' ? 'Agente activado.' : 'Agente pausado.') + ' No se pudo anotar el cambio en Acciones.';
+            }
+            st.paso = 'listo'; dash.refresh('config'); dash.refresh('acciones');
+          } catch (e) {
+            st.paso = 'listo';
+            st.msg = e && e.code === 'sin_conector' ? 'Conecta Google Sheets en esta página para cambiar el estado desde aquí.' : 'No se guardó el cambio. Inténtalo otra vez o cambia el estado en la pestaña Config de la bitácora.';
+          }
+          dash.draw('control');
+        }),
+        boton('Cancelar', null, () => { st.paso = 'listo'; st.msg = ''; dash.draw('control'); }));
+      return;
+    }
+    const b = boton(activo ? 'Pausar agente' : 'Activar agente', activo ? 'pausar' : 'activar', () => { st.paso = 'confirmar'; st.msg = ''; dash.draw('control'); });
+    if (st.paso === 'guardando') b.disabled = true;
+    msg.textContent = st.msg;
+    el.append(b, msg);
   });
 
   const filas = (tbody, d, cols, n, vacio, extra) => {
