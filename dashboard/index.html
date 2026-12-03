@@ -1,0 +1,365 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="dashboard">
+<style>
+  .ag { display: grid; gap: var(--cds-gap-xl); font-family: var(--font-anthropic-sans); color: var(--color-fg); }
+  .ag-head { display: grid; gap: var(--cds-gap-sm); }
+  .ag-title { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; text-wrap: balance; }
+  .ag-lede { margin: 0; color: var(--color-fg-muted); max-width: 70ch; }
+  .ag-state { display: inline-flex; align-items: center; gap: var(--cds-gap-xs); font-size: var(--cds-font-size-caption); padding: 2px 10px; border-radius: 999px; border: 1px solid var(--color-border-line); width: fit-content; }
+  .ag-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--color-fg-muted); }
+  .ag-state[data-on="activo"] .ag-dot { background: var(--color-ok); }
+  .ag-state[data-on="pausado"] .ag-dot { background: var(--color-warn); }
+  .ag-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--cds-gap-md); }
+  .ag-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); display: grid; gap: var(--cds-gap-xs); min-width: 0; }
+  .ag-k { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); text-transform: uppercase; letter-spacing: .04em; }
+  .ag-v { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); font-variant-numeric: tabular-nums; min-height: 1.2em; }
+  .ag-v[data-tone="warn"] { color: var(--color-warn); }
+  .ag-v[data-tone="bad"] { color: var(--color-bad); }
+  .ag-sub { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .ag-sec { display: grid; gap: var(--cds-gap-md); min-width: 0; }
+  .ag-sec h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0; }
+  .ag-sec p.ag-note { margin: 0; color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+  .ag-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--cds-gap-lg); }
+  .ag-chart { position: relative; min-height: 220px; }
+  .ag-chart svg { display: block; width: 100%; }
+  .ag-chart text { fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); }
+  .ag-tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: 4px 8px; font-size: var(--cds-font-size-caption); white-space: nowrap; }
+  .ag-wrap { overflow-x: auto; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); }
+  .ag-table { width: 100%; border-collapse: collapse; font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; }
+  .ag-table th, .ag-table td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--color-border-line); vertical-align: top; }
+  .ag-table th { color: var(--color-fg-muted); font-weight: var(--cds-font-weight-medium); background: var(--color-panel); white-space: nowrap; }
+  .ag-table td.ag-wide { min-width: 220px; }
+  .ag-pill { display: inline-block; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--color-border-line); white-space: nowrap; }
+  .ag-pill[data-tone="ok"] { color: var(--color-ok); border-color: currentColor; }
+  .ag-pill[data-tone="warn"] { color: var(--color-warn); border-color: currentColor; }
+  .ag-pill[data-tone="bad"] { color: var(--color-bad); border-color: currentColor; }
+  .ag-empty { padding: var(--cds-pad-md); color: var(--color-fg-muted); }
+  .ag-act { display: flex; gap: var(--cds-gap-xs); align-items: center; flex-wrap: wrap; }
+  .ag-btn { font: inherit; font-size: var(--cds-font-size-caption); padding: 3px 10px; border-radius: var(--cds-radius); border: 1px solid var(--color-border-line); background: var(--color-bg); color: var(--color-fg); cursor: pointer; }
+  .ag-btn:hover { border-color: var(--color-fg-muted); }
+  .ag-btn:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 1px; }
+  .ag-btn[disabled] { opacity: .5; cursor: default; }
+  details.ag-foot summary { cursor: pointer; color: var(--color-fg-muted); }
+</style>
+
+<div class="ag">
+  <header class="ag-head" id="encabezado">
+    <h1 class="ag-title">Agente Agenda · Auditoría</h1>
+    <p class="ag-lede" data-draw="resumen-frase">—</p>
+    <span class="ag-state" data-draw="estado" data-source="config" data-where="clave=estado_agente" data-field="valor">—</span>
+  </header>
+
+  <section class="ag-kpis" id="indicadores" aria-label="Indicadores de los últimos 7 días">
+    <div class="ag-card"><span class="ag-k">Revisiones</span><span class="ag-v dash-skeleton" data-draw="k-ejec" data-source="resumen" data-field="ejecuciones_7d" data-row="0">—</span><span class="ag-sub">Últimos 7 días</span></div>
+    <div class="ag-card"><span class="ag-k">Citas detectadas</span><span class="ag-v dash-skeleton" data-draw="k-citas" data-source="resumen" data-field="citas_7d" data-row="0">—</span><span class="ag-sub">Últimos 7 días</span></div>
+    <div class="ag-card"><span class="ag-k">Envíos automáticos</span><span class="ag-v dash-skeleton" data-draw="k-auto" data-source="resumen" data-field="envios_7d" data-row="0">—</span><span class="ag-sub">Solo clientes calientes</span></div>
+    <div class="ag-card"><span class="ag-k">Borradores para ti</span><span class="ag-v dash-skeleton" data-draw="k-borr" data-source="resumen" data-field="borradores_7d" data-row="0">—</span><span class="ag-sub">Revisa en Gmail</span></div>
+    <div class="ag-card"><span class="ag-k">Pendientes abiertos</span><span class="ag-v dash-skeleton" data-draw="k-pend" data-source="resumen" data-field="pendientes_abiertos" data-row="0">—</span><span class="ag-sub">Esperan tu decisión</span></div>
+    <div class="ag-card"><span class="ag-k">Ejecuciones con error</span><span class="ag-v dash-skeleton" data-draw="k-err" data-source="resumen" data-field="errores_7d" data-row="0">—</span><span class="ag-sub">Estado parcial o error</span></div>
+  </section>
+
+  <section class="ag-sec" id="pendientes">
+    <h2>Pendientes de tu decisión</h2>
+    <p class="ag-note">Tipo de cliente: E = estratégico (borrador para revisión), C = caliente (envío automático), O = otro (borrador). Tu respuesta se guarda en la bitácora y el agente la aplica en la siguiente revisión.</p>
+    <div class="ag-wrap">
+      <table class="ag-table" data-source="pendientes" data-row-key="id">
+        <thead><tr><th data-field="fecha">Fecha</th><th data-field="tipo">Tipo</th><th data-field="cliente_email">Cliente</th><th data-field="pregunta">Pregunta</th><th data-field="opciones">Opciones</th><th>Tu respuesta</th></tr></thead>
+        <tbody data-draw="tabla-pendientes"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="ag-two">
+    <section class="ag-sec" id="acciones-por-tipo">
+      <h2>Qué hizo el agente (últimos 30 días)</h2>
+      <div class="ag-chart" data-draw="grafico-acciones" data-source="acciones_tipo"></div>
+    </section>
+    <section class="ag-sec" id="ejecuciones-dia">
+      <h2>Revisiones por día (últimos 14 días)</h2>
+      <div class="ag-chart" data-draw="grafico-ejecuciones" data-source="ejecuciones_dia"></div>
+    </section>
+  </div>
+
+  <section class="ag-sec" id="acciones">
+    <h2>Últimas acciones</h2>
+    <p class="ag-note">Cada correo, evento, borrador y recordatorio queda aquí con su hilo y su evento para que puedas rastrearlo.</p>
+    <div class="ag-wrap">
+      <table class="ag-table" data-source="acciones" data-row-key="_fila">
+        <thead><tr><th data-field="fecha">Fecha</th><th data-field="accion">Acción</th><th data-field="estado">Estado</th><th data-field="tipo_cliente">Cliente</th><th data-field="cliente_email">Correo</th><th data-field="asunto">Asunto</th><th data-field="fecha_cita">Cita</th><th data-field="zona_cliente">Zona</th><th data-field="idioma">Idioma</th><th data-field="aprobado_por">Aprobado por</th><th data-field="detalle">Detalle</th></tr></thead>
+        <tbody data-draw="tabla-acciones"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="ag-sec" id="ejecuciones">
+    <h2>Registro de ejecuciones</h2>
+    <div class="ag-wrap">
+      <table class="ag-table" data-source="ejecuciones" data-row-key="run_id">
+        <thead><tr><th data-field="run_id">Ejecución</th><th data-field="inicio">Inicio</th><th data-field="modo">Modo</th><th data-field="estado">Estado</th><th data-field="correos_revisados">Correos</th><th data-field="citas_detectadas">Citas</th><th data-field="acciones">Acciones</th><th data-field="modelo">Modelo</th><th data-field="version_prompt">Versión</th><th data-field="errores">Errores</th></tr></thead>
+        <tbody data-draw="tabla-ejecuciones"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="ag-sec" id="clientes">
+    <h2>Clientes clasificados</h2>
+    <div class="ag-wrap">
+      <table class="ag-table" data-source="clientes" data-row-key="email_o_dominio">
+        <thead><tr><th data-field="email_o_dominio">Correo o dominio</th><th data-field="nombre">Nombre</th><th data-field="empresa">Empresa</th><th data-field="tipo">Tipo</th><th data-field="zona_horaria">Zona</th><th data-field="idioma">Idioma</th><th data-field="fuente">Fuente</th></tr></thead>
+        <tbody data-draw="tabla-clientes"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <details class="ag-foot" id="configuracion">
+    <summary>Configuración del agente y cómo auditarlo</summary>
+    <div class="ag-sec">
+      <p class="ag-note">Para pausar el agente cambia "estado_agente" a "pausado" en la pestaña Config de la bitácora. Cada fila de Acciones guarda el thread_id de Gmail y el event_id de Calendar para comprobar lo que hizo.</p>
+      <div class="ag-wrap">
+        <table class="ag-table" data-source="config" data-row-key="clave">
+          <thead><tr><th data-field="clave">Parámetro</th><th data-field="valor">Valor</th><th data-field="nota">Nota</th></tr></thead>
+          <tbody data-draw="tabla-config"></tbody>
+        </table>
+      </div>
+    </div>
+  </details>
+</div>
+
+<script>
+  dash.loader('ejecuciones', { description: 'Convierte la respuesta de Google Sheets (lista de filas) en filas con nombre de columna; _fila es el número de fila en la hoja.', fn: ({ answer }) => {
+    const v = (answer && answer.values) || []; const cols = v[0] || [];
+    return { columns: ['_fila', ...cols], rows: v.slice(1).map((r, i) => { const o = { _fila: String(i + 2) }; cols.forEach((c, j) => { o[c] = r[j] === undefined || r[j] === '' ? null : r[j]; }); return o; }) };
+  } });
+  dash.loader('acciones', { description: 'Convierte la respuesta de Google Sheets (lista de filas) en filas con nombre de columna; _fila es el número de fila en la hoja.', fn: ({ answer }) => {
+    const v = (answer && answer.values) || []; const cols = v[0] || [];
+    return { columns: ['_fila', ...cols], rows: v.slice(1).map((r, i) => { const o = { _fila: String(i + 2) }; cols.forEach((c, j) => { o[c] = r[j] === undefined || r[j] === '' ? null : r[j]; }); return o; }) };
+  } });
+  dash.loader('clientes', { description: 'Convierte la respuesta de Google Sheets (lista de filas) en filas con nombre de columna; _fila es el número de fila en la hoja.', fn: ({ answer }) => {
+    const v = (answer && answer.values) || []; const cols = v[0] || [];
+    return { columns: ['_fila', ...cols], rows: v.slice(1).map((r, i) => { const o = { _fila: String(i + 2) }; cols.forEach((c, j) => { o[c] = r[j] === undefined || r[j] === '' ? null : r[j]; }); return o; }) };
+  } });
+  dash.loader('pendientes', { description: 'Convierte la respuesta de Google Sheets (lista de filas) en filas con nombre de columna; _fila es el número de fila en la hoja.', fn: ({ answer }) => {
+    const v = (answer && answer.values) || []; const cols = v[0] || [];
+    return { columns: ['_fila', ...cols], rows: v.slice(1).map((r, i) => { const o = { _fila: String(i + 2) }; cols.forEach((c, j) => { o[c] = r[j] === undefined || r[j] === '' ? null : r[j]; }); return o; }) };
+  } });
+  dash.loader('config', { description: 'Convierte la respuesta de Google Sheets (lista de filas) en filas con nombre de columna; _fila es el número de fila en la hoja.', fn: ({ answer }) => {
+    const v = (answer && answer.values) || []; const cols = v[0] || [];
+    return { columns: ['_fila', ...cols], rows: v.slice(1).map((r, i) => { const o = { _fila: String(i + 2) }; cols.forEach((c, j) => { o[c] = r[j] === undefined || r[j] === '' ? null : r[j]; }); return o; }) };
+  } });
+
+  dash.calc('resumen', {
+    title: 'Resumen de los últimos 7 días',
+    description: 'Cuenta revisiones, citas, envíos, borradores y errores de los últimos 7 días, y los pendientes sin respuesta. Las fechas de la bitácora están en hora de Colombia.',
+    inputs: ['ejecuciones', 'acciones', 'pendientes'],
+    fn: (ejecuciones, acciones, pendientes) => {
+      const desde = Date.now() - 7 * 864e5;
+      const t = (s) => s ? new Date(String(s).trim().replace(' ', 'T') + (String(s).length <= 16 ? ':00' : '') + '-05:00').getTime() : NaN;
+      const ej = ejecuciones.filter((r) => t(r.inicio) >= desde);
+      const ac = acciones.filter((r) => t(r.fecha) >= desde);
+      const ultima = ejecuciones.map((r) => r.inicio).filter(Boolean).sort().pop() || null;
+      return [{
+        ejecuciones_7d: ej.length,
+        citas_7d: ej.reduce((s, r) => s + (Number(r.citas_detectadas) || 0), 0),
+        envios_7d: ac.filter((r) => r.accion === 'envio').length,
+        borradores_7d: ac.filter((r) => r.accion === 'borrador').length,
+        pendientes_abiertos: pendientes.filter((r) => !r.respuesta).length,
+        errores_7d: ej.filter((r) => r.estado === 'error' || r.estado === 'parcial').length,
+        ultima_ejecucion: ultima,
+      }];
+    },
+  });
+
+  dash.calc('acciones_tipo', {
+    title: 'Acciones por tipo, últimos 30 días',
+    description: 'Número de acciones registradas por tipo en los últimos 30 días.',
+    inputs: ['acciones'],
+    fn: (acciones) => {
+      const desde = Date.now() - 30 * 864e5;
+      const t = (s) => s ? new Date(String(s).trim().replace(' ', 'T') + (String(s).length <= 16 ? ':00' : '') + '-05:00').getTime() : NaN;
+      const n = {};
+      acciones.filter((r) => t(r.fecha) >= desde).forEach((r) => { const k = r.accion || 'sin_tipo'; n[k] = (n[k] || 0) + 1; });
+      return Object.keys(n).sort((a, b) => n[b] - n[a]).map((k) => ({ accion: k, total: n[k] }));
+    },
+  });
+
+  dash.calc('ejecuciones_dia', {
+    title: 'Revisiones por día, últimos 14 días',
+    description: 'Ejecuciones por día (hora de Colombia), separadas en correctas y con problema (parcial, error).',
+    inputs: ['ejecuciones'],
+    fn: (ejecuciones) => {
+      const dias = [];
+      for (let i = 13; i >= 0; i--) { const d = new Date(Date.now() - 5 * 36e5 - i * 864e5); dias.push(d.toISOString().slice(0, 10)); }
+      return dias.map((dia) => {
+        const del = ejecuciones.filter((r) => String(r.inicio || '').slice(0, 10) === dia);
+        const mal = del.filter((r) => r.estado === 'error' || r.estado === 'parcial').length;
+        return { dia, correctas: del.length - mal, con_problema: mal };
+      });
+    },
+  });
+</script>
+
+<script>
+  window.agFmt = {
+    estadoTono: (s) => ({ ok: 'ok', hecho: 'ok', envio: 'ok', evento_creado: 'ok', pendiente: 'warn', parcial: 'warn', conflicto: 'warn', pregunta: 'warn', pausado: 'warn', error: 'bad', sospechoso: 'bad', bloqueado_hook: 'bad' }[s] || ''),
+    etiqueta: (s) => ({ evento_creado: 'Evento creado', borrador: 'Borrador', envio: 'Envío', pregunta: 'Pregunta a José', conflicto: 'Choque de agenda', sospechoso: 'Sospechoso', omitido: 'Omitido', recordatorio: 'Recordatorio', tipo_cliente: 'Tipo de cliente', estrategico: 'Estratégico', caliente: 'Caliente', otro: 'Otro', pendiente: 'Pendiente', entrante: 'Entrante', saliente: 'Saliente' }[s] || s || '—'),
+  };
+
+  const kpi = (name, field, tono) => dash.draw(name, (el) => {
+    const d = dash.data('resumen');
+    if (d.status === 'loading') return;
+    el.classList.remove('dash-skeleton');
+    if (d.status !== 'ok' || !d.data || !d.data[0]) { el.textContent = '—'; return; }
+    const v = d.data[0][field];
+    el.textContent = d3.format(',')(v);
+    el.dataset.tone = tono ? tono(v) : '';
+  });
+  kpi('k-ejec', 'ejecuciones_7d');
+  kpi('k-citas', 'citas_7d');
+  kpi('k-auto', 'envios_7d');
+  kpi('k-borr', 'borradores_7d');
+  kpi('k-pend', 'pendientes_abiertos', (v) => (v > 0 ? 'warn' : ''));
+  kpi('k-err', 'errores_7d', (v) => (v > 0 ? 'bad' : ''));
+
+  dash.draw('resumen-frase', (el) => {
+    const d = dash.data('resumen');
+    if (d.status !== 'ok' || !d.data || !d.data[0]) { el.textContent = d.status === 'loading' ? '—' : 'No se pudo leer la bitácora.'; return; }
+    const r = d.data[0];
+    if (!r.ultima_ejecucion) { el.textContent = 'El agente todavía no ha registrado ninguna revisión. La primera aparecerá aquí en cuanto se ejecute.'; return; }
+    const partes = [`Última revisión: ${r.ultima_ejecucion} (hora Colombia).`, `En 7 días detectó ${r.citas_7d} citas, envió ${r.envios_7d} respuestas automáticas y dejó ${r.borradores_7d} borradores.`];
+    partes.push(r.pendientes_abiertos > 0 ? `Tienes ${r.pendientes_abiertos} decisiones pendientes.` : 'No tienes decisiones pendientes.');
+    if (r.errores_7d > 0) partes.push(`${r.errores_7d} revisiones terminaron con problemas: revisa el registro.`);
+    el.textContent = partes.join(' ');
+  });
+
+  dash.draw('estado', (el) => {
+    const d = dash.data('config');
+    const row = d.status === 'ok' ? d.data.find((r) => r.clave === 'estado_agente') : null;
+    const v = row ? row.valor : '—';
+    el.dataset.on = v;
+    const dot = document.createElement('span'); dot.className = 'ag-dot';
+    el.replaceChildren(dot, document.createTextNode(v === 'activo' ? 'Agente activo' : v === 'pausado' ? 'Agente en pausa' : '—'));
+  });
+
+  const filas = (tbody, d, cols, n, vacio, extra) => {
+    if (d.status !== 'ok') {
+      const tr = document.createElement('tr'); const td = document.createElement('td');
+      td.colSpan = cols.length + (extra ? 1 : 0); td.className = 'ag-empty';
+      td.textContent = d.status === 'loading' ? 'Cargando…' : d.status === 'error' ? 'No se pudo leer esta pestaña de la bitácora.' : 'Conecta Google Sheets para ver estos datos.';
+      tr.append(td); tbody.replaceChildren(tr); return;
+    }
+    const rows = d.data.slice(-n).reverse();
+    if (!rows.length) {
+      const tr = document.createElement('tr'); const td = document.createElement('td');
+      td.colSpan = cols.length + (extra ? 1 : 0); td.className = 'ag-empty'; td.textContent = vacio;
+      tr.append(td); tbody.replaceChildren(tr); return;
+    }
+    tbody.replaceChildren(...rows.map((r) => {
+      const tr = document.createElement('tr');
+      cols.forEach((c) => {
+        const td = document.createElement('td');
+        if (c.pill) { const s = document.createElement('span'); s.className = 'ag-pill'; s.dataset.tone = agFmt.estadoTono(r[c.k]); s.textContent = agFmt.etiqueta(r[c.k]); td.append(s); }
+        else td.textContent = r[c.k] == null ? '—' : r[c.k];
+        if (c.wide) td.className = 'ag-wide';
+        tr.append(td);
+      });
+      if (extra) tr.append(extra(r));
+      return tr;
+    }));
+  };
+
+  dash.draw('tabla-acciones', (tb) => filas(tb, dash.data('acciones'),
+    [{ k: 'fecha' }, { k: 'accion', pill: true }, { k: 'estado', pill: true }, { k: 'tipo_cliente', pill: true }, { k: 'cliente_email' }, { k: 'asunto', wide: true }, { k: 'fecha_cita' }, { k: 'zona_cliente' }, { k: 'idioma' }, { k: 'aprobado_por' }, { k: 'detalle', wide: true }],
+    50, 'Sin acciones registradas todavía.'));
+
+  dash.draw('tabla-ejecuciones', (tb) => filas(tb, dash.data('ejecuciones'),
+    [{ k: 'run_id' }, { k: 'inicio' }, { k: 'modo', pill: true }, { k: 'estado', pill: true }, { k: 'correos_revisados' }, { k: 'citas_detectadas' }, { k: 'acciones' }, { k: 'modelo' }, { k: 'version_prompt' }, { k: 'errores', wide: true }],
+    30, 'Sin ejecuciones registradas todavía.'));
+
+  dash.draw('tabla-clientes', (tb) => filas(tb, dash.data('clientes'),
+    [{ k: 'email_o_dominio' }, { k: 'nombre' }, { k: 'empresa' }, { k: 'tipo', pill: true }, { k: 'zona_horaria' }, { k: 'idioma' }, { k: 'fuente' }],
+    500, 'Aún no hay clientes. El agente los irá añadiendo y te preguntará su tipo.'));
+
+  dash.draw('tabla-config', (tb) => {
+    const d = dash.data('config');
+    filas(tb, d.status === 'ok' ? { ...d, data: d.data.slice().reverse() } : d, [{ k: 'clave' }, { k: 'valor' }, { k: 'nota', wide: true }], 50, 'Sin configuración.');
+  });
+
+  dash.draw('tabla-pendientes', (tb) => {
+    const d = dash.data('pendientes');
+    const abiertos = d.status === 'ok' ? { ...d, data: d.data.filter((r) => !r.respuesta) } : d;
+    filas(tb, abiertos, [{ k: 'fecha' }, { k: 'tipo', pill: true }, { k: 'cliente_email' }, { k: 'pregunta', wide: true }, { k: 'opciones', wide: true }],
+      200, 'No hay nada esperando tu decisión.', (r) => {
+        const td = document.createElement('td'); const box = document.createElement('div'); box.className = 'ag-act';
+        const msg = document.createElement('span'); msg.className = 'ag-sub';
+        const guardar = async (valor, botones) => {
+          botones.forEach((b) => { b.disabled = true; });
+          msg.textContent = 'Guardando…';
+          try {
+            const mcp = await claude.use('mcp');
+            if (!mcp) throw { code: 'sin_conector' };
+            const ahora = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Bogota', dateStyle: 'short', timeStyle: 'short' }).format(new Date());
+            await mcp.callTool('Google Sheets', 'update_values', { spreadsheetId: '1PJy2ATCuQfvbkSYwkzWZ2Ac9zrkohth5YcZUdkJkP9M', range: `Pendientes!H${r._fila}:J${r._fila}`, values: [[valor, 'dashboard', ahora]] });
+            msg.textContent = 'Guardado. El agente lo aplicará en la próxima revisión.';
+            dash.refresh('pendientes');
+          } catch (e) {
+            botones.forEach((b) => { b.disabled = false; });
+            msg.textContent = e && e.code === 'sin_conector' ? 'Conecta Google Sheets en esta página para responder desde aquí.' : 'No se guardó. Inténtalo otra vez o responde el correo del agente.';
+          }
+        };
+        if (r.tipo === 'tipo_cliente') {
+          const opts = [['E', 'Estratégico'], ['C', 'Caliente'], ['O', 'Otro']];
+          const botones = opts.map(([v, txt]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'ag-btn'; b.textContent = `${v} · ${txt}`; return b; });
+          botones.forEach((b, i) => { b.onclick = () => guardar(opts[i][0], botones); });
+          box.append(...botones);
+        } else {
+          const sel = document.createElement('select'); sel.className = 'dash-select'; sel.setAttribute('aria-label', 'Elegir opción');
+          sel.append(new Option('Elige una opción', ''));
+          String(r.opciones || '').split('|').map((s) => s.trim()).filter(Boolean).forEach((o) => sel.append(new Option(o)));
+          sel.append(new Option('Rechazar la cita', 'rechazar'));
+          const b = document.createElement('button'); b.type = 'button'; b.className = 'ag-btn'; b.textContent = 'Guardar respuesta';
+          b.onclick = () => { if (sel.value) guardar(sel.value, [b, sel]); else msg.textContent = 'Elige una opción primero.'; };
+          box.append(sel, b);
+        }
+        box.append(msg); td.append(box); return td;
+      });
+  });
+
+  const barras = (el, rows, cat, series, nombres) => {
+    el.replaceChildren();
+    const W = el.clientWidth || 320, H = 220, m = { t: 8, r: 8, b: 40, l: 32 };
+    const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img');
+    const x = d3.scaleBand().domain(rows.map((r) => r[cat])).range([m.l, W - m.r]).padding(0.25);
+    const max = d3.max(rows, (r) => d3.sum(series, (s) => r[s])) || 1;
+    const y = d3.scaleLinear().domain([0, max]).nice().range([H - m.b, m.t]);
+    svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(Math.min(5, max)).tickFormat(d3.format('d')).tickSize(-(W - m.l - m.r)))
+      .call((g) => { g.select('.domain').remove(); g.selectAll('line').style('stroke', 'var(--cds-chart-grid)'); });
+    const ax = svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).tickSizeOuter(0));
+    ax.select('.domain').style('stroke', 'var(--cds-chart-axis)'); ax.selectAll('line').remove();
+    if (x.bandwidth() < 34) ax.selectAll('text').attr('transform', 'rotate(-35)').style('text-anchor', 'end');
+    const tip = d3.select(el).append('div').attr('class', 'ag-tip').attr('hidden', '');
+    series.forEach((s, i) => {
+      svg.append('g').selectAll('rect').data(rows).join('rect')
+        .attr('x', (r) => x(r[cat])).attr('width', x.bandwidth())
+        .attr('y', (r) => y(d3.sum(series.slice(0, i + 1), (k) => r[k]))).attr('height', (r) => y(0) - y(r[s]))
+        .style('fill', i === 0 ? dash.colors[0] : 'var(--cds-chart-status-critical)')
+        .on('pointermove', (ev, r) => { const [px, py] = d3.pointer(ev, el); tip.attr('hidden', null).text(`${r[cat]} · ${nombres[i]}: ${r[s]}`).style('left', `${Math.min(px + 8, W - 140)}px`).style('top', `${py - 28}px`); })
+        .on('pointerleave', () => tip.attr('hidden', ''));
+    });
+    return svg;
+  };
+
+  dash.draw('grafico-acciones', (el) => {
+    const d = dash.data('acciones_tipo');
+    if (d.status !== 'ok') { el.textContent = d.status === 'loading' ? '' : 'No se pudo leer la bitácora.'; return; }
+    if (!d.data.length) { el.replaceChildren(); const p = document.createElement('p'); p.className = 'ag-empty'; p.textContent = 'Aún no hay acciones en los últimos 30 días.'; el.append(p); return; }
+    const rows = d.data.map((r) => ({ ...r, accion: agFmt.etiqueta(r.accion) }));
+    barras(el, rows, 'accion', ['total'], ['acciones']).attr('aria-label', 'Barras con el número de acciones del agente por tipo en los últimos 30 días');
+  });
+
+  dash.draw('grafico-ejecuciones', (el) => {
+    const d = dash.data('ejecuciones_dia');
+    if (d.status !== 'ok') { el.textContent = d.status === 'loading' ? '' : 'No se pudo leer la bitácora.'; return; }
+    const rows = d.data.map((r) => ({ ...r, dia: r.dia.slice(5) }));
+    barras(el, rows, 'dia', ['correctas', 'con_problema'], ['correctas', 'con problema']).attr('aria-label', 'Barras apiladas con las revisiones por día de los últimos 14 días, correctas y con problema');
+  });
+</script>

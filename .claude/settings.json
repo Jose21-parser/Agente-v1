@@ -1,0 +1,39 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./.env)",
+      "Read(./secrets/**)",
+      "Read(./data/raw/**)",
+      "Read(./data/personal/**)",
+      "Bash(curl:*)",
+      "Bash(wget:*)",
+      "Edit(./.claude/**)",
+      "Write(./.claude/**)",
+      "Edit(./hooks/**)",
+      "Write(./hooks/**)",
+      "mcp__Gmail__forward",
+      "mcp__Gmail__trash_message",
+      "mcp__Gmail__trash_thread",
+      "mcp__Gmail__delete_draft",
+      "mcp__Gmail__delete_label",
+      "mcp__Gmail__mark_message_spam",
+      "mcp__Gmail__mark_thread_spam",
+      "mcp__Google_Calendar__delete_event",
+      "mcp__Google_Drive__share_file",
+      "mcp__Google_Drive__trash_file",
+      "mcp__Google_Sheets__batch_clear_values"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "mcp__Gmail__send_message|mcp__Gmail__reply|mcp__Gmail__forward",
+        "hooks": [{"type": "command", "command": "bash \"$CLAUDE_PROJECT_DIR/hooks/validar_envio.sh\""}]
+      },
+      {
+        "matcher": "Read|Edit|Write|Bash",
+        "hooks": [{"type": "command", "command": "bash \"$CLAUDE_PROJECT_DIR/hooks/proteger_rutas.sh\""}]
+      }
+    ]
+  }
+}

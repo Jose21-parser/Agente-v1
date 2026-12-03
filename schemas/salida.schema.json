@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "salida_agente",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["estado", "resumen", "hallazgos", "siguiente_accion", "requiere_humano"],
+  "properties": {
+    "estado": {"enum": ["ok", "parcial", "bloqueado", "error"]},
+    "resumen": {"type": "string", "maxLength": 400},
+    "hallazgos": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "dato", "evidencia"],
+        "properties": {"id": {"type": "string"}, "dato": {"type": "string"}, "evidencia": {"type": "string"}}
+      }
+    },
+    "siguiente_accion": {"type": ["string", "null"]},
+    "requiere_humano": {"type": "boolean"}
+  }
+}

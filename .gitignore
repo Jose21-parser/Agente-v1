@@ -1,0 +1,7 @@
+.env
+.env.*
+secrets/
+data/raw/
+data/personal/
+__pycache__/
+.DS_Store
